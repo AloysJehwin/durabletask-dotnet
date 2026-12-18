@@ -14,7 +14,7 @@ public class DefaultScheduledTaskClientTests
 {
     readonly Mock<DurableTaskClient> durableTaskClient;
     readonly Mock<DurableEntityClient> entityClient;
-    readonly ILogger logger;
+    readonly TestLogger logger;
     readonly DefaultScheduledTaskClient client;
 
     public DefaultScheduledTaskClientTests()
@@ -200,6 +200,7 @@ public class DefaultScheduledTaskClientTests
 
         // Assert
         Assert.Null(description);
+        Assert.DoesNotContain(this.logger.Logs, log => log.Level == LogLevel.Error);
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public class DefaultScheduleClientTests
 {
     readonly Mock<DurableTaskClient> durableTaskClient;
     readonly Mock<DurableEntityClient> entityClient;
-    readonly ILogger logger;
+    readonly TestLogger logger;
     readonly DefaultScheduleClient client;
     readonly string scheduleId = "test-schedule";
 
@@ -102,6 +102,24 @@ public class DefaultScheduleClientTests
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ScheduleNotFoundException>(() => this.client.DescribeAsync());
         Assert.Equal(this.scheduleId, ex.ScheduleId);
+
+        // Not found is an expected outcome, so it shouldn't be logged as an error
+        Assert.DoesNotContain(this.logger.Logs, log => log.Level == LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task DescribeAsync_WhenGetEntityFails_LogsError()
+    {
+        // Arrange
+        this.entityClient
+            .Setup(c => c.GetEntityAsync<ScheduleState>(
+                It.IsAny<EntityInstanceId>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("backend unavailable"));
+
+        // Act & Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => this.client.DescribeAsync());
+        Assert.Contains(this.logger.Logs, log => log.Level == LogLevel.Error);
     }
 
     [Fact]
